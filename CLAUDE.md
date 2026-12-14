@@ -33,7 +33,7 @@ Behavior should stay identical. The original single file is the baseline to comp
 ## Decisions to keep
 
 - "Dungeon Crawl" was renamed **The Descent**.
-- Do not reproduce copyrighted text from D&D books or any other source. Mechanics are paraphrased. No Monster Manual creature names. (This is for the app. The separate chat DM in claude-dungeon-master deliberately uses the open-licensed SRD monsters with their real stats.)
+- Use official content wherever it's legally open: The Descent and The Realm may use SRD 5.1 creatures, spells, items, conditions and rules by name with real stats (CC-BY-4.0; the attribution on the picker screen must stay). Nothing outside the SRD is reproduced: other books' text and Monster Manual-only creatures stay out, and subclass blurbs stay paraphrased. The chat DM in claude-dungeon-master follows the same rule.
 - The Crawl's races, classes and items are all original. No Dungeon Crawler Carl names or items.
 - Player agency rules (built into the prompts): the player controls her own character, parenthetical text is out-of-character, each turn ends on something to react to, NPCs have their own agendas, the world keeps moving off-screen, outcomes are unpredictable. Dice rules apply in Descent, Realm and Crawl.
 - Narration style: prose paragraphs, dialogue on its own line, sparing italics and bold, no headers or bullets inside narration. Voice is casual and direct with minimal metaphor. Plain means literal, not flat. Don't end every paragraph on a closing beat.

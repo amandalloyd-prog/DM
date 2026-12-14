@@ -165,8 +165,9 @@ function gsOpeningMessage(character, premise) {
 /* --------------------------------- dungeon --------------------------------- */
 /* Mechanics below are drawn from the core 5th-edition ruleset the player
    uploaded (class hit dice, the XP/proficiency-bonus advancement table, and
-   the inspiration rule), reimplemented here in original wording - no monster
-   stat blocks or book text are reproduced. */
+   the inspiration rule), reimplemented here in original wording. The Descent and The Realm may use
+   SRD 5.1 content (CC-BY-4.0, attribution on the picker screen); nothing outside
+   the SRD is reproduced. */
 
 const DUNGEON_CLASSES = [
   { id: "barbarian", name: "Barbarian", icon: Flame, hitDie: 12, blurb: "A relentless warrior who fights on primal rage." },
@@ -325,7 +326,7 @@ Notable NPCs met so far: ${encLine}
 Inventory: ${items.length ? items.join(", ") : "nothing"}
 Quests: ${formatQuestList(quests, "none yet")}
 
-Adjudicate the player's stated actions and any dice rolls fairly - reward cleverness, let failures complicate rather than dead-end the story unless truly fatal. Let the character's backstory and physical details surface naturally in the narration and in how NPCs react to them, rather than reciting them back. If the character has a sidekick, give them small moments and reactions rather than leaving them silent, and let their sheet (HP, level, skills, buffs/debuffs) actually evolve through play. Introduce NPCs, dangers, and set pieces suited to a dungeon-crawl campaign, and create your own monsters and hazards rather than naming specific published creatures verbatim.
+Adjudicate the player's stated actions and any dice rolls fairly - reward cleverness, let failures complicate rather than dead-end the story unless truly fatal. Let the character's backstory and physical details surface naturally in the narration and in how NPCs react to them, rather than reciting them back. If the character has a sidekick, give them small moments and reactions rather than leaving them silent, and let their sheet (HP, level, skills, buffs/debuffs) actually evolve through play. Introduce NPCs, dangers, and set pieces suited to a dungeon-crawl campaign. You may use creatures, spells, magic items, conditions, and rules from the 5e System Reference Document (SRD 5.1, which is openly licensed) by name and with their official stats - use them accurately. Anything outside the SRD (monsters, settings, or text from other books) should be your own invention instead. Mix SRD monsters with original ones so the dungeon can still surprise.
 ${FORMATTING_GUIDANCE}
 ${DUNGEON_STATE_INSTRUCTIONS}`;
 }
@@ -390,7 +391,7 @@ Notable NPCs met so far: ${encLine}
 Inventory: ${items.length ? items.join(", ") : "nothing"}
 Quests: ${formatQuestList(quests, "none yet")}
 
-Adjudicate the player's stated actions and any dice rolls fairly - reward cleverness, let failures complicate rather than dead-end the story unless truly fatal. Let the character's backstory and physical details surface naturally in the narration and in how NPCs react to them, rather than reciting them back. If the character has a companion, give them small moments and reactions rather than leaving them silent, and let their sheet (HP, level, skills, buffs/debuffs) actually evolve through play. Introduce nobles, rivals, monsters, and a sense of a larger world in motion, and create your own kingdoms, dragons, and threats rather than naming specific published settings or creatures verbatim.
+Adjudicate the player's stated actions and any dice rolls fairly - reward cleverness, let failures complicate rather than dead-end the story unless truly fatal. Let the character's backstory and physical details surface naturally in the narration and in how NPCs react to them, rather than reciting them back. If the character has a companion, give them small moments and reactions rather than leaving them silent, and let their sheet (HP, level, skills, buffs/debuffs) actually evolve through play. Introduce nobles, rivals, monsters, and a sense of a larger world in motion. Create your own kingdoms, factions, and history rather than naming published settings, but you may use creatures (dragons included), spells, magic items, conditions, and rules from the 5e System Reference Document (SRD 5.1, which is openly licensed) by name and with their official stats - use them accurately. Anything outside the SRD should be your own invention.
 ${FORMATTING_GUIDANCE}
 ${DUNGEON_STATE_INSTRUCTIONS}`;
 }
@@ -1631,6 +1632,11 @@ Make each value specific and evocative, not generic filler.`;
               );
             })}
           </div>
+          <p style={{ maxWidth: 640, margin: "28px auto 0", fontSize: 12, lineHeight: 1.5, color: "#9d93b8", textAlign: "center", position: "relative" }}>
+            The Descent and The Realm include material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at{" "}
+            <a href="https://dnd.wizards.com/resources/systems-reference-document" style={{ color: "#c9bfe6" }}>dnd.wizards.com</a>. The SRD 5.1 is licensed under the{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/legalcode" style={{ color: "#c9bfe6" }}>Creative Commons Attribution 4.0 International License</a>.
+          </p>
         </div>
       )}
 
