@@ -1408,22 +1408,27 @@ Make each value specific and evocative, not generic filler.`;
     }
   }, [input, busy, log, character, inventory, quests, gs, crawlerMeta, companions, encounters, abilities]);
 
+  // Works out a roll without touching the input; the dice animation calls
+  // commitRoll when the die lands so the text appears at the same moment.
   function handleRoll(sides = 20) {
     if (sides !== 20) {
       const value = rollDie(sides);
-      const label = `rolled a ${value} on d${sides}`;
-      setInput((prev) => (prev ? `${prev} (${label})` : `I roll a d${sides}: ${label}.`));
-      return;
+      return { sides, rolls: [value], kept: value, mode: "normal", label: `rolled a ${value} on d${sides}` };
     }
     const first = rollDie(20);
-    let result = first;
-    let label = `rolled a ${first} on d20`;
-    if (rollMode !== "normal") {
-      const second = rollDie(20);
-      result = rollMode === "advantage" ? Math.max(first, second) : Math.min(first, second);
-      label = `rolled ${first} and ${second} with ${rollMode} on d20, using ${result}`;
+    if (rollMode === "normal") {
+      return { sides, rolls: [first], kept: first, mode: "normal", label: `rolled a ${first} on d20` };
     }
-    setInput((prev) => (prev ? `${prev} (${label})` : `I roll a d20: ${label}.`));
+    const second = rollDie(20);
+    const result = rollMode === "advantage" ? Math.max(first, second) : Math.min(first, second);
+    return {
+      sides, rolls: [first, second], kept: result, mode: rollMode,
+      label: `rolled ${first} and ${second} with ${rollMode} on d20, using ${result}`,
+    };
+  }
+
+  function commitRoll(roll) {
+    setInput((prev) => (prev ? `${prev} (${roll.label})` : `I roll a d${roll.sides}: ${roll.label}.`));
   }
 
   function backToMenu() {
@@ -1512,6 +1517,15 @@ Make each value specific and evocative, not generic filler.`;
         @keyframes rollSpin { from { transform: rotate(0deg) scale(1);} 50%{ transform: rotate(200deg) scale(1.15);} to { transform: rotate(360deg) scale(1);} }
         .dm-glow { animation: flicker 3.4s infinite ease-in-out; }
         .dm-die:active svg { animation: rollSpin .5s ease; }
+        @keyframes diceTumble { 0% { transform: translate(-160px, -90px) rotate(-320deg) scale(.55); opacity: 0; } 15% { opacity: 1; } 60% { transform: translate(14px, 8px) rotate(25deg) scale(1.08); } 80% { transform: translate(-4px, -2px) rotate(-8deg) scale(.98); } 100% { transform: none; } }
+        @keyframes diceLand { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+        @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+        .dm-roll-slot { animation: diceTumble .85s cubic-bezier(.2,.7,.3,1) both; }
+        .dm-roll-die { display: block; overflow: visible; }
+        .dm-roll-die-tumbling { animation: rollSpin .35s linear infinite; }
+        .dm-roll-die-landed, .dm-roll-die-kept { animation: diceLand .25s ease-out; filter: drop-shadow(0 0 10px var(--accent)); }
+        .dm-roll-die-dropped { opacity: .4; transition: opacity .25s; }
+        @media (prefers-reduced-motion: reduce) { .dm-roll-slot, .dm-roll-die { animation: none !important; } }
         input:focus, textarea:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .dm-system-card:hover { border-color: var(--accent) !important; }
         .dm-system-card { animation: cardIn .5s ease both; transition: transform .25s ease, box-shadow .25s ease; }
@@ -1928,7 +1942,7 @@ Make each value specific and evocative, not generic filler.`;
           )}
           <StoryPane
             character={character} activeSys={activeSys} log={log} busy={busy} error={error}
-            scrollRef={scrollRef} input={input} setInput={setInput} sendAction={sendAction} handleRoll={handleRoll}
+            scrollRef={scrollRef} input={input} setInput={setInput} sendAction={sendAction} handleRoll={handleRoll} commitRoll={commitRoll}
             rollMode={rollMode} setRollMode={setRollMode}
             collapsedSections={collapsedSections} toggleSection={toggleSection}
           />
@@ -2052,7 +2066,7 @@ Make each value specific and evocative, not generic filler.`;
           )}
           <StoryPane
             character={character} activeSys={activeSys} log={log} busy={busy} error={error}
-            scrollRef={scrollRef} input={input} setInput={setInput} sendAction={sendAction} handleRoll={handleRoll}
+            scrollRef={scrollRef} input={input} setInput={setInput} sendAction={sendAction} handleRoll={handleRoll} commitRoll={commitRoll}
             rollMode={rollMode} setRollMode={setRollMode}
             collapsedSections={collapsedSections} toggleSection={toggleSection}
           />
@@ -2176,7 +2190,7 @@ Make each value specific and evocative, not generic filler.`;
           )}
           <StoryPane
             character={character} activeSys={activeSys} log={log} busy={busy} error={error}
-            scrollRef={scrollRef} input={input} setInput={setInput} sendAction={sendAction} handleRoll={handleRoll}
+            scrollRef={scrollRef} input={input} setInput={setInput} sendAction={sendAction} handleRoll={handleRoll} commitRoll={commitRoll}
             rollMode={rollMode} setRollMode={setRollMode}
             collapsedSections={collapsedSections} toggleSection={toggleSection}
           />
@@ -2685,12 +2699,131 @@ function FormatToolbar({ collapsed, onToggleCollapse, input, setInput, textareaR
   );
 }
 
+const DIE_SHAPES = {
+  4: { points: "50,6 95,90 5,90", textY: 66 },
+  6: { rect: true, textY: 52 },
+  8: { points: "50,3 96,50 50,97 4,50", textY: 52 },
+  10: { points: "50,3 94,44 50,97 6,44", textY: 50 },
+  12: { points: "50,4 96,37 78,94 22,94 4,37", textY: 56 },
+  20: { points: "50,2 93,26 93,74 50,98 7,74 7,26", inner: "50,20 80,70 20,70", textY: 54 },
+  100: { points: "50,3 94,44 50,97 6,44", textY: 50 },
+};
+
+function DieFace({ sides, value, state }) {
+  const shape = DIE_SHAPES[sides] || DIE_SHAPES[20];
+  const fontSize = String(value).length >= 3 ? 24 : 32;
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width="112"
+      height="112"
+      className={`dm-roll-die dm-roll-die-${state}`}
+      aria-hidden="true"
+    >
+      {shape.rect ? (
+        <rect x="10" y="10" width="80" height="80" rx="14" fill="var(--panelFlat)" stroke="var(--accent)" strokeWidth="3" />
+      ) : (
+        <polygon points={shape.points} fill="var(--panelFlat)" stroke="var(--accent)" strokeWidth="3" strokeLinejoin="round" />
+      )}
+      {shape.inner && (
+        <polygon points={shape.inner} fill="none" stroke="var(--accent)" strokeOpacity="0.35" strokeWidth="1.5" strokeLinejoin="round" />
+      )}
+      <text
+        x="50"
+        y={shape.textY}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fill="var(--text)"
+        style={{ fontFamily: "var(--displayFont)", fontSize, fontWeight: 700 }}
+      >
+        {value}
+      </text>
+    </svg>
+  );
+}
+
+// Shows a roll tumbling over the story, then landing. The roll's text goes
+// into the input box (onLand) when the die lands; a tap skips the animation.
+function DiceRollOverlay({ roll, onLand, onClose }) {
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [landed, setLanded] = useState(!!reduceMotion);
+  const [shown, setShown] = useState(roll.rolls);
+
+  useEffect(() => {
+    let flicker = null;
+    let landTimer = null;
+    let closeTimer = null;
+    const land = () => {
+      if (flicker) clearInterval(flicker);
+      setShown(roll.rolls);
+      setLanded(true);
+      onLand(roll);
+      closeTimer = setTimeout(() => onClose(roll), 1500);
+    };
+    if (reduceMotion) {
+      land();
+    } else {
+      flicker = setInterval(() => setShown(roll.rolls.map(() => rollDie(roll.sides))), 70);
+      landTimer = setTimeout(land, 850);
+    }
+    return () => {
+      if (flicker) clearInterval(flicker);
+      clearTimeout(landTimer);
+      clearTimeout(closeTimer);
+    };
+  }, [roll]);
+
+  const isD20 = roll.sides === 20;
+  const nat = isD20 && landed ? roll.kept : null;
+  let caption = `d${roll.sides}`;
+  if (roll.mode !== "normal") caption += ` · ${roll.mode}`;
+  if (nat === 20) caption = "Natural 20!";
+  else if (nat === 1) caption = "Natural 1";
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      onClick={() => onClose(roll)}
+      style={styles.rollOverlay}
+      title="Tap to continue"
+    >
+      <div style={styles.rollDiceRow}>
+        {shown.map((v, i) => {
+          let state = landed ? "landed" : "tumbling";
+          if (landed && roll.rolls.length > 1) {
+            const keptIndex = roll.rolls.indexOf(roll.kept);
+            state = i === keptIndex ? "kept" : "dropped";
+          }
+          return (
+            <div key={i} style={{ animationDelay: `${i * 90}ms` }} className="dm-roll-slot">
+              <DieFace sides={roll.sides} value={v} state={state} />
+            </div>
+          );
+        })}
+      </div>
+      <div
+        style={{
+          ...styles.rollCaption,
+          opacity: landed ? 1 : 0.6,
+          color: nat === 20 ? "var(--accent)" : "var(--text)",
+          fontSize: nat === 20 || nat === 1 ? 22 : 15,
+        }}
+      >
+        {landed ? (roll.rolls.length > 1 ? `${caption} — keeps ${roll.kept}` : caption) : `Rolling d${roll.sides}…`}
+      </div>
+    </div>
+  );
+}
+
 const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100];
 
-function StoryPane({ character, activeSys, log, busy, error, scrollRef, input, setInput, sendAction, handleRoll, rollMode, setRollMode, collapsedSections, toggleSection }) {
+function StoryPane({ character, activeSys, log, busy, error, scrollRef, input, setInput, sendAction, handleRoll, commitRoll, rollMode, setRollMode, collapsedSections, toggleSection }) {
   const textareaRef = useRef(null);
   const diceMenuRef = useRef(null);
   const [diceOpen, setDiceOpen] = useState(false);
+  const [activeRoll, setActiveRoll] = useState(null);
 
   useEffect(() => {
     if (!diceOpen) return;
@@ -2708,11 +2841,27 @@ function StoryPane({ character, activeSys, log, busy, error, scrollRef, input, s
 
   function rollFromMenu(sides) {
     setDiceOpen(false);
-    handleRoll(sides);
+    // A new roll while one is still on screen: settle the old one first.
+    if (activeRoll) landRoll(activeRoll);
+    setActiveRoll({ ...handleRoll(sides), id: Date.now() });
+  }
+
+  function landRoll(roll) {
+    if (roll.committed) return;
+    roll.committed = true;
+    commitRoll(roll);
+  }
+
+  function closeRoll(roll) {
+    landRoll(roll);
+    setActiveRoll((cur) => (cur && cur.id === roll.id ? null : cur));
     if (textareaRef.current) textareaRef.current.focus();
   }
   return (
-    <main style={styles.storyPane}>
+    <main style={{ ...styles.storyPane, position: "relative" }}>
+      {activeRoll && (
+        <DiceRollOverlay key={activeRoll.id} roll={activeRoll} onLand={landRoll} onClose={closeRoll} />
+      )}
       <div ref={scrollRef} className="dm-scroll dm-story-scroll" style={styles.storyScroll}>
         {log.map((entry, i) => (
           <div key={i} style={entry.role === "dm" ? styles.dmBubble : styles.playerBubble}>
@@ -2900,6 +3049,9 @@ const styles = {
   toolbarCollapsedStrip: { display: "flex", alignItems: "center", gap: 4, padding: "3px 8px", borderBottom: "1px solid var(--border)", background: "var(--panelFlat)", color: "var(--textMuted)", border: "none", cursor: "pointer", width: "100%", borderTopLeftRadius: 7, borderTopRightRadius: 7 },
   emojiPopover: { position: "absolute", bottom: "calc(100% + 6px)", left: 0, display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4, background: "var(--panel)", border: "1px solid var(--border)", borderRadius: 8, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", zIndex: 20, width: 190 },
   emojiBtn: { background: "none", border: "none", fontSize: 16, cursor: "pointer", padding: 2, borderRadius: 4, lineHeight: 1 },
+  rollOverlay: { position: "absolute", inset: 0, zIndex: 30, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, background: "rgba(0,0,0,0.35)", cursor: "pointer", animation: "overlayIn .15s ease-out" },
+  rollDiceRow: { display: "flex", gap: 28, alignItems: "center", justifyContent: "center" },
+  rollCaption: { fontFamily: "var(--displayFont)", fontWeight: 600, letterSpacing: 0.5, textShadow: "0 2px 8px rgba(0,0,0,0.6)", transition: "opacity .2s" },
   diceMenuWrap: { position: "relative", display: "flex" },
   diceMenu: { position: "absolute", bottom: "calc(100% + 6px)", left: 0, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, background: "var(--panel)", border: "1px solid var(--border)", borderRadius: 8, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", zIndex: 20, width: 208 },
   diceMenuBtn: { minHeight: 40, padding: "6px 0", fontFamily: "var(--monoFont)", fontSize: 13, background: "var(--panelFlat)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text)", cursor: "pointer" },
