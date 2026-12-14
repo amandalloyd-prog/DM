@@ -1408,7 +1408,13 @@ Make each value specific and evocative, not generic filler.`;
     }
   }, [input, busy, log, character, inventory, quests, gs, crawlerMeta, companions, encounters, abilities]);
 
-  function handleRoll() {
+  function handleRoll(sides = 20) {
+    if (sides !== 20) {
+      const value = rollDie(sides);
+      const label = `rolled a ${value} on d${sides}`;
+      setInput((prev) => (prev ? `${prev} (${label})` : `I roll a d${sides}: ${label}.`));
+      return;
+    }
     const first = rollDie(20);
     let result = first;
     let label = `rolled a ${first} on d20`;
@@ -2679,8 +2685,32 @@ function FormatToolbar({ collapsed, onToggleCollapse, input, setInput, textareaR
   );
 }
 
+const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100];
+
 function StoryPane({ character, activeSys, log, busy, error, scrollRef, input, setInput, sendAction, handleRoll, rollMode, setRollMode, collapsedSections, toggleSection }) {
   const textareaRef = useRef(null);
+  const diceMenuRef = useRef(null);
+  const [diceOpen, setDiceOpen] = useState(false);
+
+  useEffect(() => {
+    if (!diceOpen) return;
+    const closeOnOutside = (e) => {
+      if (diceMenuRef.current && !diceMenuRef.current.contains(e.target)) setDiceOpen(false);
+    };
+    const closeOnEscape = (e) => { if (e.key === "Escape") setDiceOpen(false); };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [diceOpen]);
+
+  function rollFromMenu(sides) {
+    setDiceOpen(false);
+    handleRoll(sides);
+    if (textareaRef.current) textareaRef.current.focus();
+  }
   return (
     <main style={styles.storyPane}>
       <div ref={scrollRef} className="dm-scroll dm-story-scroll" style={styles.storyScroll}>
@@ -2711,9 +2741,33 @@ function StoryPane({ character, activeSys, log, busy, error, scrollRef, input, s
         </div>
       )}
       <div className="dm-input-bar" style={styles.inputBar}>
-        <button className="dm-die" style={styles.dieBtn} onClick={handleRoll} title="Roll a d20">
-          <Dices size={20} color="var(--accent)" />
-        </button>
+        <div ref={diceMenuRef} style={styles.diceMenuWrap}>
+          <button
+            className="dm-die"
+            style={styles.dieBtn}
+            onClick={() => setDiceOpen((o) => !o)}
+            title="Roll a die"
+            aria-haspopup="menu"
+            aria-expanded={diceOpen}
+          >
+            <Dices size={20} color="var(--accent)" />
+          </button>
+          {diceOpen && (
+            <div role="menu" style={styles.diceMenu}>
+              {DICE_SIDES.map((sides) => (
+                <button
+                  key={sides}
+                  role="menuitem"
+                  style={{ ...styles.diceMenuBtn, ...(sides === 20 ? styles.diceMenuBtnD20 : {}) }}
+                  onClick={() => rollFromMenu(sides)}
+                  title={sides === 20 && rollMode !== "normal" ? `Roll a d20 with ${rollMode}` : `Roll a d${sides}`}
+                >
+                  d{sides}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div style={styles.inputUnit}>
           <FormatToolbar
             collapsed={!!collapsedSections["format-toolbar"]}
@@ -2846,6 +2900,10 @@ const styles = {
   toolbarCollapsedStrip: { display: "flex", alignItems: "center", gap: 4, padding: "3px 8px", borderBottom: "1px solid var(--border)", background: "var(--panelFlat)", color: "var(--textMuted)", border: "none", cursor: "pointer", width: "100%", borderTopLeftRadius: 7, borderTopRightRadius: 7 },
   emojiPopover: { position: "absolute", bottom: "calc(100% + 6px)", left: 0, display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4, background: "var(--panel)", border: "1px solid var(--border)", borderRadius: 8, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", zIndex: 20, width: 190 },
   emojiBtn: { background: "none", border: "none", fontSize: 16, cursor: "pointer", padding: 2, borderRadius: 4, lineHeight: 1 },
+  diceMenuWrap: { position: "relative", display: "flex" },
+  diceMenu: { position: "absolute", bottom: "calc(100% + 6px)", left: 0, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, background: "var(--panel)", border: "1px solid var(--border)", borderRadius: 8, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", zIndex: 20, width: 208 },
+  diceMenuBtn: { minHeight: 40, padding: "6px 0", fontFamily: "var(--monoFont)", fontSize: 13, background: "var(--panelFlat)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text)", cursor: "pointer" },
+  diceMenuBtnD20: { border: "1px solid var(--accent)", color: "var(--accent)" },
   inputBar: { display: "flex", gap: 10, padding: "14px 20px 20px", borderTop: "1px solid var(--borderSoft)" },
   dieBtn: { flexShrink: 0, width: 44, height: 44, borderRadius: 8, background: "var(--panelFlat)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" },
   actionInputAttached: { flex: 1, background: "transparent", border: "none", padding: "10px 12px", color: "var(--text)", fontSize: 15, fontFamily: "var(--bodyFont)", resize: "none", outline: "none", borderBottomLeftRadius: 7, borderBottomRightRadius: 7 },
